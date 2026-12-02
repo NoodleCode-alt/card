@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy Birthday!</title>
+
+<!-- Font. Alternatives that keep the "letter, not romantic" feel:
+     Kalam, Patrick Hand, Gochi Hand (handwritten) · Special Elite (typewriter) · Lora (serif) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;500&family=Fraunces:ital,wght@1,600&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    /* Image dimensions -> card shape. Change both places if you swap images. */
+    --ratio: 2962 / 1664;
+    /* Card width: fits phone width, caps on desktop, and leaves room for the opened (2x tall) card */
+    --card-w: min(92vw, 760px, calc(44vh * 2962 / 1664));
+
+    --paper: #ffffff;
+    --ink: #2a2a2a;
+    --table: #e8e3da;
+    --font: "Caveat", "Segoe Print", "Comic Neue", cursive;
+    --speed: 1.3s;
+    --radius: 6px;
+
+    /* Message text auto-shrinks to fit the panel, between these sizes (% of card width) */
+    --text-max: 4.6;
+    --text-min: 2.4;
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    background: radial-gradient(ellipse at center, #f3efe8 0%, var(--table) 70%);
+    font-family: var(--font);
+    color: var(--ink);
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .scene {
+    min-height: 100%;
+    display: grid;
+    place-items: center;
+  }
+
+  /* ---------- card ---------- */
+  /* The card itself is flat: the inside panel is painted first and the cover always on top of it.
+     Only the cover is 3D. (Letting the browser depth-sort the two panels is what caused
+     the inside panel to bleed through near the hinge mid-flip.) */
+  .card {
+    position: relative;
+    width: var(--card-w);
+    aspect-ratio: var(--ratio);
+    perspective: calc(var(--card-w) * 4);
+    transition: transform var(--speed) cubic-bezier(.6, .05, .25, 1);
+    cursor: pointer;
+    outline: none;
+  }
+  /* when opened, slide down half a card so the open card (two panels) stays centred */
+  .card.open { transform: translateY(50%); }
+
+  /* Corners: only the edges away from the hinge (top edge) are rounded. */
+
+  /* inside (bottom panel) */
+  .inside {
+    position: absolute;
+    inset: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+    background:
+      linear-gradient(to bottom, rgba(0,0,0,.06), rgba(0,0,0,0) 5%),   /* fold shading */
+      var(--paper);
+    box-shadow: 0 12px 30px rgba(0,0,0,.14), 0 1px 2px rgba(0,0,0,.08);
+    container-type: inline-size;
+  }
+
+  /* cover: hinged at the top, lifts from the bottom */
+  .cover {
+    position: absolute;
+    inset: 0;
+    transform-origin: top center;
+    transform-style: preserve-3d;
+    transform: rotateX(0deg);
+    transition: transform var(--speed) cubic-bezier(.6, .05, .25, 1);
+    will-change: transform;
+  }
+  .card.open .cover { transform: rotateX(180deg); }
+
+  /* Faces are kept slightly apart in depth and have no overflow clipping,
+     which avoids the seams/bleed-through some browsers draw on 3D-flipped layers. */
+  .face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .front {
+    transform: translateZ(.5px);
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: #d9d4cc;                       /* shows only if the image fails to load */
+    box-shadow: 0 14px 34px rgba(0,0,0,.18), 0 1px 2px rgba(0,0,0,.1);
+  }
+  .front img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  /* back of the cover (top panel once open). Its local bottom edge is the hinge. */
+  .back {
+    transform: rotateX(180deg) translateZ(.5px);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background:
+      linear-gradient(to top, rgba(0,0,0,.06), rgba(0,0,0,0) 5%),       /* fold shading */
+      var(--paper);
+    box-shadow: 0 -6px 24px rgba(0,0,0,.10);
+  }
+  .back-inner {
+    height: 100%;
+    container-type: inline-size;
+    display: grid;
+    place-items: center;
+    padding: 0 8%;
+    text-align: center;
+  }
+
+  /* ---------- text ---------- */
+  .back h1 {
+    font-size: 10cqw;
+    line-height: 1.05;
+    font-family: "Fraunces", Georgia, serif;
+    font-style: italic;
+    font-weight: 600;
+  }
+
+  .letter {
+    --fs: var(--text-max);
+    height: 100%;
+    padding: 4.5cqw 6cqw 4cqw;
+    overflow-y: hidden;
+    font-weight: 500;
+    font-size: calc(var(--fs) * 1cqw);
+    line-height: 1.22;
+    scrollbar-width: thin;
+    font-family: "Crimson Pro", Georgia, serif;
+  }
+  .letter p + p { margin-top: .45em; }
+  .letter .sign { text-align: right; }
+
+  /* text fades in after the cover has lifted, and out immediately on close */
+  .back h1, .letter {
+    opacity: 0;
+    transition: opacity .3s ease;
+  }
+  .card.open .back h1,
+  .card.open .letter {
+    opacity: 1;
+    transition: opacity .7s ease calc(var(--speed) * .6);
+  }
+
+  /* ---------- hint ---------- */
+  .hint {
+    position: fixed;
+    left: 0; right: 0;
+    bottom: max(4vh, 18px);
+    text-align: center;
+    font-size: 1.5rem;
+    opacity: .55;
+    pointer-events: none;
+    transition: opacity .4s ease;
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  .card.open ~ .hint { opacity: 0; animation: none; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: .35; }
+    50%      { opacity: .7; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root { --speed: .4s; }
+    .hint { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<main class="scene">
+  <div class="card" id="card" role="button" tabindex="0" aria-pressed="false" aria-label="Open birthday card">
+
+    <!-- INSIDE: the message -->
+    <div class="inside">
+      <div class="letter" id="letter">
+        <p>WHAT'S UP MA G. Well i know what's up, its your birthday. Man its crazy thinking about it. I remember the first time i met you sitting in the DSA class thinking “HOLY FUCK THAT GIRL TYPES FAST”. Little did i know the friendship i was about to make. In the time i’ve  known you, ill say you've never been very predictable. </p>
+        <p>Sitting in HCI listening to your stories thinking “Oh... so she’s bat-shit crazy”, every step thinking “Now i get it” and yet i find myself constantly realizing     “I haven't gotten it at all”.</p>
+        <p>I remember seeing how dedicated and intelligent you were in that first group assignment. I remember learning just how kind you were when i told you i was having a bad time and you hung out with me with me if only because you knew what it was like being alone and didn't wish it upon anyone else.</p>
+        <p>I don't mean it lightly when i say that you are probably one of the most remarkable people i’ve met in my life and i’m eager to see where you go in the future.</p>
+        <p class="sign">Here's to another year! Cheers! </p>
+      </div>
+    </div>
+
+    <!-- COVER -->
+    <div class="cover">
+      <div class="face front">
+        <!-- put your image next to this file and set the name here -->
+        <img src="cover.jpg" alt="" onerror="this.remove()">
+      </div>
+      <div class="face back">
+        <div class="back-inner">
+          <h1>Happy Birthday Doc!</h1>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="hint">tap to open</p>
+</main>
+
+<script>
+  const card = document.getElementById('card');
+  const letter = document.getElementById('letter');
+
+  function toggle() {
+    const open = card.classList.toggle('open');
+    card.setAttribute('aria-pressed', open);
+    card.setAttribute('aria-label', open ? 'Close birthday card' : 'Open birthday card');
+  }
+
+  // closed: tap anywhere opens. open: only tapping the top panel closes,
+  // so tapping/scrolling the message doesn't snap it shut.
+  card.addEventListener('click', e => {
+    if (!card.classList.contains('open') || e.target.closest('.cover')) toggle();
+  });
+  card.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+  });
+
+    // Shrink the message font until it fits the panel. The scrollbar only appears if the
+  // text still doesn't fit at --text-min.
+  function fitText() {
+    const css = getComputedStyle(document.documentElement);
+    const min = parseFloat(css.getPropertyValue('--text-min'));
+    let lo = min;
+    let hi = parseFloat(css.getPropertyValue('--text-max'));
+    letter.style.overflowY = 'hidden';
+    const fits = fs => {
+      letter.style.setProperty('--fs', fs);
+      return letter.scrollHeight <= letter.clientHeight;
+    };
+    if (!fits(hi)) {
+      for (let i = 0; i < 12; i++) {
+        const mid = (lo + hi) / 2;
+        fits(mid) ? lo = mid : hi = mid;
+      }
+      // 2% margin so rounding differences between browsers can't tip it over
+      fits(Math.max(min, lo * 0.98));
+    }
+    if (letter.scrollHeight > letter.clientHeight) letter.style.overflowY = 'auto';
+  }
+
+  document.fonts.ready.then(fitText);
+  document.fonts.addEventListener('loadingdone', fitText);
+  addEventListener('resize', fitText);
+</script>
+
+</body>
+</html>
